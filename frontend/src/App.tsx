@@ -43,10 +43,10 @@ export function App() {
 
   const pushToast = useCallback((type: 'success' | 'error', text: string) => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    setToasts((prev) => [...prev, { id, type, text }]);
+    setToasts((prev) => [...prev.slice(-1), { id, type, text }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4500);
+    }, 3500);
   }, []);
 
   const persistToken = useCallback((nextToken: string | null) => {
@@ -65,6 +65,7 @@ export function App() {
     setUpcomingEvents([]);
     setAdminEvents([]);
     setBookings([]);
+    setToasts([]);
     setActiveTab('events');
   }, [persistToken]);
 
