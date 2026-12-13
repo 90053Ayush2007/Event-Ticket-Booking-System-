@@ -14,6 +14,7 @@ const sampleEvents: EventItem[] = [
     name: 'Midnight Pulse Concert',
     venue: 'Starlight Dome',
     category: 'concert',
+    region: 'outside_india',
     dateTime: futureIso,
     ticketPrice: 75,
     seatsAvailable: 42,
@@ -28,6 +29,7 @@ const sampleEvents: EventItem[] = [
     name: 'Championship Finals',
     venue: 'National Arena',
     category: 'sports',
+    region: 'india',
     dateTime: futureIso,
     ticketPrice: 120,
     seatsAvailable: 0,
@@ -42,6 +44,7 @@ const sampleEvents: EventItem[] = [
     name: 'Already Started Gala',
     venue: 'City Hall',
     category: 'theatre',
+    region: 'outside_india',
     dateTime: pastIso,
     ticketPrice: 50,
     seatsAvailable: 12,
@@ -102,5 +105,11 @@ describe('Component: EventsDashboard', () => {
 
     await user.click(screen.getByRole('button', { name: /^concert$/i }));
     expect(onSearch).toHaveBeenCalledWith(expect.objectContaining({ category: 'concert' }));
+
+    await user.click(screen.getByRole('button', { name: /^in india$/i }));
+    expect(onSearch).toHaveBeenCalledWith(expect.objectContaining({ region: 'india' }));
+
+    await user.click(screen.getByRole('button', { name: /^outside india$/i }));
+    expect(onSearch).toHaveBeenCalledWith(expect.objectContaining({ region: 'outside_india' }));
   });
 });

@@ -13,6 +13,7 @@ const adminEvents: EventItem[] = [
     name: 'Craftsmanship Summit',
     venue: 'Expo Center',
     category: 'conference',
+    region: 'india',
     dateTime: futureIso,
     ticketPrice: 150,
     seatsAvailable: 20,
@@ -73,14 +74,16 @@ describe('Component: AdminConsolePage', () => {
     await user.click(screen.getByRole('button', { name: /create event/i }));
     await user.type(screen.getByLabelText(/event code/i), 'NEW-777');
     await user.type(screen.getByLabelText(/event name/i), 'Summer Tech Night');
-    await user.type(screen.getByLabelText(/venue/i), 'Silicon Hall');
+    await user.type(screen.getByLabelText(/venue/i), 'Silicon Hall, Bengaluru, India');
+    await user.selectOptions(screen.getByLabelText(/location region/i), 'india');
     await user.click(screen.getByRole('button', { name: /^publish event$/i }));
 
     expect(onCreateEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         eventCode: 'NEW-777',
         name: 'Summer Tech Night',
-        venue: 'Silicon Hall'
+        venue: 'Silicon Hall, Bengaluru, India',
+        region: 'india'
       })
     );
   });

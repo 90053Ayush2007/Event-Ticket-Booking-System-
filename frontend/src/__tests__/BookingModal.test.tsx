@@ -12,6 +12,7 @@ const mockEvent: EventItem = {
   name: 'Neon Symphony',
   venue: 'Opera Hall',
   category: 'concert',
+  region: 'outside_india',
   dateTime: futureIso,
   ticketPrice: 49.5,
   seatsAvailable: 4,

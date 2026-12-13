@@ -43,6 +43,7 @@ const eventOne: EventItem = {
   name: 'Neon Horizon Concert',
   venue: 'Starlight Dome',
   category: 'concert',
+  region: 'outside_india',
   dateTime: futureIso,
   ticketPrice: 80,
   seatsAvailable: 50,
