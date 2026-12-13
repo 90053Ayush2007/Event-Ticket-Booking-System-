@@ -1,4 +1,5 @@
 export type UserRole = 'user' | 'admin';
+export type EventRegion = 'india' | 'outside_india';
 
 export interface User {
   id: string;
@@ -19,6 +20,7 @@ export interface EventItem {
   name: string;
   venue: string;
   category: string;
+  region: EventRegion;
   dateTime: string;
   ticketPrice: number;
   seatsAvailable: number;
@@ -54,6 +56,7 @@ export interface EventSearchParams {
   name?: string;
   venue?: string;
   category?: string;
+  region?: 'all' | EventRegion;
   startDate?: string;
   endDate?: string;
   minPrice?: string;
@@ -67,6 +70,7 @@ export interface CreateEventPayload {
   name: string;
   venue: string;
   category: string;
+  region?: EventRegion;
   dateTime: string;
   ticketPrice: number;
   seatsAvailable: number;

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
-import type { CreateEventPayload, EventItem } from '../types';
+import type { CreateEventPayload, EventItem, EventRegion } from '../types';
 import { toLocalDateTimeInputValue } from '../utils/formatters';
 
 interface AdminEventModalProps {
@@ -9,6 +9,9 @@ interface AdminEventModalProps {
   onClose: () => void;
   onSubmit: (payload: CreateEventPayload, eventId?: string) => Promise<void>;
 }
+
+const INDIA_HINT_REGEX =
+  /\b(india|mumbai|delhi|new delhi|bengaluru|bangalore|hyderabad|chennai|pune|kolkata|ahmedabad|jaipur|kochi|goa|chandigarh|lucknow|noida|gurugram)\b/i;
 
 export function AdminEventModal({
   open,
@@ -21,6 +24,8 @@ export function AdminEventModal({
   const [name, setName] = useState('');
   const [venue, setVenue] = useState('');
   const [category, setCategory] = useState('concert');
+  const [region, setRegion] = useState<EventRegion>('india');
+  const [regionTouched, setRegionTouched] = useState(false);
   const [dateTimeLocal, setDateTimeLocal] = useState('');
   const [ticketPrice, setTicketPrice] = useState('50');
   const [seatsAvailable, setSeatsAvailable] = useState('100');
@@ -34,6 +39,8 @@ export function AdminEventModal({
       setName(editingEvent.name);
       setVenue(editingEvent.venue);
       setCategory(editingEvent.category);
+      setRegion(editingEvent.region);
+      setRegionTouched(true);
       setDateTimeLocal(toLocalDateTimeInputValue(editingEvent.dateTime));
       setTicketPrice(String(editingEvent.ticketPrice));
       setSeatsAvailable(String(editingEvent.seatsAvailable));
@@ -45,6 +52,8 @@ export function AdminEventModal({
       setName('');
       setVenue('');
       setCategory('concert');
+      setRegion('india');
+      setRegionTouched(false);
       setDateTimeLocal(toLocalDateTimeInputValue(defaultFuture.toISOString()));
       setTicketPrice('49.99');
       setSeatsAvailable('100');
@@ -92,6 +101,7 @@ export function AdminEventModal({
           name: name.trim(),
           venue: venue.trim(),
           category: category.trim().toLowerCase(),
+          region,
           dateTime: parsedDate.toISOString(),
           ticketPrice: price,
           seatsAvailable: seats,
@@ -185,20 +195,47 @@ export function AdminEventModal({
           />
         </div>
 
-        <div>
-          <label htmlFor="admin-evt-venue" className="block text-xs font-semibold mb-1">
-            Venue <span aria-hidden="true">*</span>
-          </label>
-          <input
-            id="admin-evt-venue"
-            name="venue"
-            type="text"
-            required
-            value={venue}
-            onChange={(e) => setVenue(e.target.value)}
-            placeholder="e.g. Grand Arena, Seattle"
-            className="surface-input w-full rounded-xl px-3.5 py-2.5 text-sm min-h-[44px]"
-          />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label htmlFor="admin-evt-venue" className="block text-xs font-semibold mb-1">
+              Venue <span aria-hidden="true">*</span>
+            </label>
+            <input
+              id="admin-evt-venue"
+              name="venue"
+              type="text"
+              required
+              value={venue}
+              onChange={(e) => {
+                const nextVenue = e.target.value;
+                setVenue(nextVenue);
+                if (!regionTouched && nextVenue.trim().length > 0) {
+                  setRegion(INDIA_HINT_REGEX.test(nextVenue) ? 'india' : 'outside_india');
+                }
+              }}
+              placeholder="e.g. Jio World Garden, Mumbai, India"
+              className="surface-input w-full rounded-xl px-3.5 py-2.5 text-sm min-h-[44px]"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="admin-evt-region" className="block text-xs font-semibold mb-1">
+              Location Region <span aria-hidden="true">*</span>
+            </label>
+            <select
+              id="admin-evt-region"
+              name="region"
+              value={region}
+              onChange={(e) => {
+                setRegion(e.target.value as EventRegion);
+                setRegionTouched(true);
+              }}
+              className="surface-input w-full rounded-xl px-3.5 py-2.5 text-sm min-h-[44px]"
+            >
+              <option value="india">In India</option>
+              <option value="outside_india">Outside India</option>
+            </select>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

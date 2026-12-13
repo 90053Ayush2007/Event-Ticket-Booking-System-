@@ -137,6 +137,15 @@ export function AdminConsolePage({
                             <span className="font-mono-code rounded bg-indigo-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-indigo-400">
                               {evt.eventCode}
                             </span>
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                                evt.region === 'india'
+                                  ? 'bg-emerald-500/15 text-emerald-400'
+                                  : 'bg-sky-500/15 text-sky-400'
+                              }`}
+                            >
+                              {evt.region === 'india' ? 'India' : 'Outside India'}
+                            </span>
                             {isPast && (
                               <span className="rounded bg-slate-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase text-[var(--text-secondary)]">
                                 Past

@@ -38,12 +38,15 @@ export function EventDetailsModal({ event, onClose, onBook }: EventDetailsModalP
       <div className={`bg-gradient-to-br ${theme.gradient} p-6 text-white`}>
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-md bg-black/30 px-2.5 py-0.5 text-xs font-bold uppercase">
                 {theme.label}
               </span>
               <span className="font-mono-code rounded-md bg-white/15 px-2 py-0.5 text-xs">
                 {event.eventCode}
+              </span>
+              <span className="rounded-md bg-black/25 px-2.5 py-0.5 text-xs font-semibold">
+                {event.region === 'india' ? 'In India' : 'Outside India'}
               </span>
             </div>
             <h1 id="event-details-title" className="text-2xl font-bold leading-tight">

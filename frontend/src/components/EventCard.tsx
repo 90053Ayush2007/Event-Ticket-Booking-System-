@@ -77,6 +77,9 @@ export function EventCard({ event, onBook, onDetails }: EventCardProps) {
               {formatRelativeCountdown(event.dateTime)}
             </span>
           )}
+          <span className="inline-flex items-center rounded-full bg-black/30 px-2.5 py-0.5 text-[11px] font-semibold text-white/95">
+            {event.region === 'india' ? 'In India' : 'Outside India'}
+          </span>
           {isSoldOut && !isPast && (
             <span className="inline-flex items-center rounded-full bg-rose-500/95 px-2.5 py-0.5 text-[11px] font-bold text-white">
               Sold Out

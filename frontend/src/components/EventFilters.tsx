@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Filter, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
+import { Filter, Globe2, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
 import type { EventSearchParams } from '../types';
 
 interface EventFiltersProps {
@@ -15,6 +15,12 @@ const CATEGORIES = [
   { id: 'sports', label: 'Sports' },
   { id: 'theatre', label: 'Theatre' }
 ];
+
+const REGIONS = [
+  { id: 'all', label: 'All Regions' },
+  { id: 'india', label: 'In India' },
+  { id: 'outside_india', label: 'Outside India' }
+] as const;
 
 export function EventFilters({ filters, onSearch, onReset }: EventFiltersProps) {
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -32,6 +38,7 @@ export function EventFilters({ filters, onSearch, onReset }: EventFiltersProps) 
     filters.q ||
       filters.venue ||
       (filters.category && filters.category !== 'all') ||
+      (filters.region && filters.region !== 'all') ||
       filters.startDate ||
       filters.endDate ||
       filters.minPrice ||
@@ -119,30 +126,61 @@ export function EventFilters({ filters, onSearch, onReset }: EventFiltersProps) 
           </div>
         </div>
 
-        {/* Category Quick-Filter Chips */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--text-secondary)] mr-1">
-            <Filter className="h-3.5 w-3.5" aria-hidden="true" />
-            Category:
-          </span>
-          {CATEGORIES.map((cat) => {
-            const active = (filters.category ?? 'all') === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => updateAndSearch({ category: cat.id === 'all' ? undefined : cat.id })}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
-                  active
-                    ? 'bg-[var(--accent-primary)] text-white shadow-sm'
-                    : 'surface-elevated text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                {cat.label}
-              </button>
-            );
-          })}
+        {/* Category & Location Region Quick-Filter Chips */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--text-secondary)] mr-1">
+              <Filter className="h-3.5 w-3.5" aria-hidden="true" />
+              Category:
+            </span>
+            {CATEGORIES.map((cat) => {
+              const active = (filters.category ?? 'all') === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() =>
+                    updateAndSearch({ category: cat.id === 'all' ? undefined : cat.id })
+                  }
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                    active
+                      ? 'bg-[var(--accent-primary)] text-white shadow-sm'
+                      : 'surface-elevated text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--text-secondary)] mr-1">
+              <Globe2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Location:
+            </span>
+            {REGIONS.map((reg) => {
+              const active = (filters.region ?? 'all') === reg.id;
+              return (
+                <button
+                  key={reg.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() =>
+                    updateAndSearch({ region: reg.id === 'all' ? undefined : reg.id })
+                  }
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                    active
+                      ? 'bg-emerald-600 text-white shadow-sm'
+                      : 'surface-elevated text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {reg.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Expandable Advanced Filters */}

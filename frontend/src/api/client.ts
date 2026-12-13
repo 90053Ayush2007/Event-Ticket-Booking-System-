@@ -80,6 +80,7 @@ export const apiClient = {
     if (params.name) qs.set('name', params.name);
     if (params.venue) qs.set('venue', params.venue);
     if (params.category && params.category !== 'all') qs.set('category', params.category);
+    if (params.region && params.region !== 'all') qs.set('region', params.region);
     if (params.startDate) qs.set('startDate', params.startDate);
     if (params.endDate) qs.set('endDate', params.endDate);
     if (params.minPrice) qs.set('minPrice', params.minPrice);
