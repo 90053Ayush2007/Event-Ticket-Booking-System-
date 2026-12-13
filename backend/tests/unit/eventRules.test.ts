@@ -3,6 +3,7 @@ import {
   validateCreateEventInput,
   validateUpdateEventInput,
   validateAddSeatsInput,
+  inferEventRegion,
   toCents,
   fromCents
 } from '../../src/domain/eventRules.js';
@@ -42,8 +43,31 @@ describe('Domain: Event Rules & Price Precision', () => {
         dateTime: '2026-12-30T19:30:00.000Z',
         ticketPriceCents: 7550,
         seatsAvailable: 120,
-        description: ''
+        description: '',
+        region: 'outside_india'
       });
+    });
+
+    it('infers or accepts explicit india and outside_india region values', () => {
+      expect(inferEventRegion('Wankhede Stadium, Mumbai, India')).toBe('india');
+      expect(inferEventRegion('BIEC, Bengaluru')).toBe('india');
+      expect(inferEventRegion('Starlight Dome Arena, Austin')).toBe('outside_india');
+
+      const inferredIndia = validateCreateEventInput({
+        ...validPayload,
+        venue: 'Jio World Garden, Mumbai, India'
+      });
+      expect(inferredIndia.region).toBe('india');
+
+      const explicitIndia = validateCreateEventInput({
+        ...validPayload,
+        region: 'india'
+      });
+      expect(explicitIndia.region).toBe('india');
+
+      expect(() =>
+        validateCreateEventInput({ ...validPayload, region: 'mars' })
+      ).toThrow(ValidationError);
     });
 
     it('rejects missing or blank eventCode, name, venue, or category', () => {

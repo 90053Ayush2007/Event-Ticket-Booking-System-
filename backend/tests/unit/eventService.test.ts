@@ -90,6 +90,7 @@ describe('Unit: EventService', () => {
     expect(() => service.searchEvents({ minPrice: '100', maxPrice: '50' })).toThrow(ValidationError);
     expect(() => service.searchEvents({ minPrice: 'abc' })).toThrow(ValidationError);
     expect(() => service.searchEvents({ startDate: 'invalid-date' })).toThrow(ValidationError);
+    expect(() => service.searchEvents({ region: 'antarctica' })).toThrow(ValidationError);
     expect(() =>
       service.searchEvents({
         startDate: '2026-12-30',

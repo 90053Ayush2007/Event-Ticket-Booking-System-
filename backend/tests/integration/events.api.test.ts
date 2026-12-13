@@ -182,6 +182,37 @@ describe('API: Events (/api/events)', () => {
       .get('/api/events/search?startDate=2026-12-21&endDate=2026-12-23')
       .set('Authorization', `Bearer ${userToken}`);
     expect(byDateRange.body.events.map((e: { eventCode: string }) => e.eventCode)).toEqual(['T-02']);
+
+    // Create an Indian event and verify region filtering (india vs outside_india)
+    await request(appCtx.app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        eventCode: 'IND-04',
+        name: 'Mumbai Symphony Live',
+        venue: 'NMACC, Mumbai, India',
+        category: 'concert',
+        dateTime: '2026-12-27T19:30:00.000Z',
+        ticketPrice: 60,
+        seatsAvailable: 80,
+        region: 'india'
+      });
+
+    const inIndia = await request(appCtx.app)
+      .get('/api/events/search?region=india')
+      .set('Authorization', `Bearer ${userToken}`);
+    expect(inIndia.status).toBe(200);
+    expect(inIndia.body.events.map((e: { eventCode: string }) => e.eventCode)).toEqual(['IND-04']);
+
+    const outsideIndia = await request(appCtx.app)
+      .get('/api/events/search?region=outside_india')
+      .set('Authorization', `Bearer ${userToken}`);
+    expect(outsideIndia.status).toBe(200);
+    expect(outsideIndia.body.events.map((e: { eventCode: string }) => e.eventCode)).toEqual([
+      'C-01',
+      'T-02',
+      'S-03'
+    ]);
   });
 
   it('PUT /api/events/:id updates event details, permits keeping own code, and blocks duplicate codes', async () => {
