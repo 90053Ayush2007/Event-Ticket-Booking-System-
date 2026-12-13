@@ -68,6 +68,72 @@ function parsePriceBoundary(raw: string, fieldName: string): number {
 
 const VALID_SORTS = new Set(['date_asc', 'date_desc', 'price_asc', 'price_desc', 'seats_desc']);
 
+function trimmedOrUndefined(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : undefined;
+}
+
+function parseDateRangeFilters(rawQuery: SearchEventsQuery): {
+  startDate?: string;
+  endDate?: string;
+} {
+  const startRaw = trimmedOrUndefined(rawQuery.startDate ?? rawQuery.fromDate);
+  const endRaw = trimmedOrUndefined(rawQuery.endDate ?? rawQuery.toDate);
+
+  const startDate = startRaw ? parseDateBoundary(startRaw, false, 'startDate') : undefined;
+  const endDate = endRaw ? parseDateBoundary(endRaw, true, 'endDate') : undefined;
+
+  if (startDate && endDate && new Date(startDate).getTime() > new Date(endDate).getTime()) {
+    throw new ValidationError('startDate cannot be later than endDate');
+  }
+
+  return { startDate, endDate };
+}
+
+function parsePriceRangeFilters(rawQuery: SearchEventsQuery): {
+  minPriceCents?: number;
+  maxPriceCents?: number;
+} {
+  const minRaw = trimmedOrUndefined(rawQuery.minPrice);
+  const maxRaw = trimmedOrUndefined(rawQuery.maxPrice);
+
+  const minPriceCents = minRaw ? parsePriceBoundary(minRaw, 'minPrice') : undefined;
+  const maxPriceCents = maxRaw ? parsePriceBoundary(maxRaw, 'maxPrice') : undefined;
+
+  if (
+    minPriceCents !== undefined &&
+    maxPriceCents !== undefined &&
+    minPriceCents > maxPriceCents
+  ) {
+    throw new ValidationError('minPrice cannot exceed maxPrice');
+  }
+
+  return { minPriceCents, maxPriceCents };
+}
+
+function parseSearchFilters(
+  rawQuery: SearchEventsQuery,
+  allowPastForAdmin: boolean
+): EventSearchFilters {
+  const dateRange = parseDateRangeFilters(rawQuery);
+  const priceRange = parsePriceRangeFilters(rawQuery);
+  const sort =
+    typeof rawQuery.sort === 'string' && VALID_SORTS.has(rawQuery.sort)
+      ? (rawQuery.sort as EventSearchFilters['sort'])
+      : undefined;
+
+  return {
+    query: trimmedOrUndefined(rawQuery.q ?? rawQuery.query),
+    name: trimmedOrUndefined(rawQuery.name),
+    venue: trimmedOrUndefined(rawQuery.venue),
+    category: trimmedOrUndefined(rawQuery.category),
+    ...dateRange,
+    ...priceRange,
+    availableOnly: rawQuery.availableOnly === 'true' ? true : undefined,
+    includePast: allowPastForAdmin && rawQuery.includePast === 'true' ? true : undefined,
+    sort
+  };
+}
+
 export class EventService {
   constructor(
     private readonly eventRepository: IEventRepository,
@@ -98,68 +164,7 @@ export class EventService {
   }
 
   searchEvents(rawQuery: SearchEventsQuery, allowPastForAdmin = false): PublicEvent[] {
-    const filters: EventSearchFilters = {};
-
-    const searchText = rawQuery.q ?? rawQuery.query;
-    if (typeof searchText === 'string' && searchText.trim().length > 0) {
-      filters.query = searchText.trim();
-    }
-
-    if (typeof rawQuery.name === 'string' && rawQuery.name.trim().length > 0) {
-      filters.name = rawQuery.name.trim();
-    }
-
-    if (typeof rawQuery.venue === 'string' && rawQuery.venue.trim().length > 0) {
-      filters.venue = rawQuery.venue.trim();
-    }
-
-    if (typeof rawQuery.category === 'string' && rawQuery.category.trim().length > 0) {
-      filters.category = rawQuery.category.trim();
-    }
-
-    const startRaw = rawQuery.startDate ?? rawQuery.fromDate;
-    const endRaw = rawQuery.endDate ?? rawQuery.toDate;
-
-    if (typeof startRaw === 'string' && startRaw.trim().length > 0) {
-      filters.startDate = parseDateBoundary(startRaw, false, 'startDate');
-    }
-    if (typeof endRaw === 'string' && endRaw.trim().length > 0) {
-      filters.endDate = parseDateBoundary(endRaw, true, 'endDate');
-    }
-    if (
-      filters.startDate &&
-      filters.endDate &&
-      new Date(filters.startDate).getTime() > new Date(filters.endDate).getTime()
-    ) {
-      throw new ValidationError('startDate cannot be later than endDate');
-    }
-
-    if (typeof rawQuery.minPrice === 'string' && rawQuery.minPrice.trim().length > 0) {
-      filters.minPriceCents = parsePriceBoundary(rawQuery.minPrice, 'minPrice');
-    }
-    if (typeof rawQuery.maxPrice === 'string' && rawQuery.maxPrice.trim().length > 0) {
-      filters.maxPriceCents = parsePriceBoundary(rawQuery.maxPrice, 'maxPrice');
-    }
-    if (
-      filters.minPriceCents !== undefined &&
-      filters.maxPriceCents !== undefined &&
-      filters.minPriceCents > filters.maxPriceCents
-    ) {
-      throw new ValidationError('minPrice cannot exceed maxPrice');
-    }
-
-    if (rawQuery.availableOnly === 'true') {
-      filters.availableOnly = true;
-    }
-
-    if (allowPastForAdmin && rawQuery.includePast === 'true') {
-      filters.includePast = true;
-    }
-
-    if (typeof rawQuery.sort === 'string' && VALID_SORTS.has(rawQuery.sort)) {
-      filters.sort = rawQuery.sort as EventSearchFilters['sort'];
-    }
-
+    const filters = parseSearchFilters(rawQuery, allowPastForAdmin);
     const nowIso = this.clock.now().toISOString();
     return this.eventRepository.search(filters, nowIso).map(toPublicEvent);
   }
