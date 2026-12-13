@@ -10,10 +10,13 @@ import { SqliteBookingRepository } from './repositories/bookingRepository.js';
 import { BcryptPasswordHasher, JwtTokenProvider } from './services/security.js';
 import { AuthService } from './services/authService.js';
 import { EventService } from './services/eventService.js';
+import { BookingService } from './services/bookingService.js';
 import { AuthController } from './controllers/authController.js';
 import { EventController } from './controllers/eventController.js';
+import { BookingController } from './controllers/bookingController.js';
 import { createAuthRouter } from './routes/authRoutes.js';
 import { createEventRouter } from './routes/eventRoutes.js';
+import { createBookingRouter } from './routes/bookingRoutes.js';
 import { createAuthMiddleware, requireAdmin } from './middleware/authMiddleware.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
@@ -60,10 +63,12 @@ export function createApp(options: CreateAppOptions): AppInstance {
     options.adminInviteCode ?? ''
   );
   const eventService = new EventService(eventRepository, clock);
+  const bookingService = new BookingService(bookingRepository, eventRepository, clock);
 
   const requireAuth = createAuthMiddleware(tokenProvider);
   const authController = new AuthController(authService);
   const eventController = new EventController(eventService);
+  const bookingController = new BookingController(bookingService);
 
   const app = express();
   app.use(helmet());
@@ -80,7 +85,11 @@ export function createApp(options: CreateAppOptions): AppInstance {
   });
 
   app.use('/api/auth', createAuthRouter(authController, requireAuth));
-  app.use('/api/events', createEventRouter(eventController, requireAuth, requireAdmin));
+  app.use(
+    '/api/events',
+    createEventRouter(eventController, bookingController, requireAuth, requireAdmin)
+  );
+  app.use('/api/bookings', createBookingRouter(bookingController, requireAuth));
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Endpoint not found', code: 'ROUTE_NOT_FOUND' });
