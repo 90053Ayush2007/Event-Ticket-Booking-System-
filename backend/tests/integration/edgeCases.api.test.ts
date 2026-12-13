@@ -156,4 +156,32 @@ describe('API: Edge Cases, Error Handling, Docs & Seed', () => {
     await ensureSeedPacks(appCtx, new Date('2026-12-13T12:00:00.000Z'));
     expect(appCtx.eventRepository.findByCode(deletedCode)).toBeNull();
   });
+
+  it('serves built frontend SPA when frontendDistPath is provided while keeping /api/* 404 JSON', async () => {
+    const distDir = path.join(tempDir, 'frontend-dist');
+    fs.mkdirSync(distDir, { recursive: true });
+    fs.writeFileSync(path.join(distDir, 'index.html'), '<!doctype html><html><body>EventHub SPA</body></html>');
+
+    const prodApp = createApp({
+      databasePath: path.join(tempDir, 'prod.db'),
+      jwtSecret: 'prod-secret',
+      frontendDistPath: distDir
+    });
+
+    try {
+      const homeRes = await request(prodApp.app).get('/');
+      expect(homeRes.status).toBe(200);
+      expect(homeRes.text).toContain('EventHub SPA');
+
+      const spaRouteRes = await request(prodApp.app).get('/my-bookings');
+      expect(spaRouteRes.status).toBe(200);
+      expect(spaRouteRes.text).toContain('EventHub SPA');
+
+      const apiNotFound = await request(prodApp.app).get('/api/non-existent');
+      expect(apiNotFound.status).toBe(404);
+      expect(apiNotFound.body.code).toBe('ROUTE_NOT_FOUND');
+    } finally {
+      prodApp.db.close();
+    }
+  });
 });
