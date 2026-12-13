@@ -1,8 +1,10 @@
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
+import swaggerUi from 'swagger-ui-express';
 import type Database from 'better-sqlite3';
 import { SystemClock, type Clock } from './domain/clock.js';
+import { openApiSpec } from './docs/openapi.js';
 import { openDatabase } from './repositories/database.js';
 import { SqliteUserRepository } from './repositories/userRepository.js';
 import { SqliteEventRepository } from './repositories/eventRepository.js';
@@ -71,7 +73,11 @@ export function createApp(options: CreateAppOptions): AppInstance {
   const bookingController = new BookingController(bookingService);
 
   const app = express();
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: false
+    })
+  );
   app.use(
     cors({
       origin: options.corsOrigin ? options.corsOrigin.split(',').map((s) => s.trim()) : true,
@@ -83,6 +89,11 @@ export function createApp(options: CreateAppOptions): AppInstance {
   app.get('/api/health', (_req, res) => {
     res.status(200).json({ status: 'ok', timestamp: clock.now().toISOString() });
   });
+
+  app.get('/api/docs.json', (_req, res) => {
+    res.status(200).json(openApiSpec);
+  });
+  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
 
   app.use('/api/auth', createAuthRouter(authController, requireAuth));
   app.use(
