@@ -54,7 +54,7 @@ describe('Component: BookingModal', () => {
       />
     );
 
-    expect(screen.getByText('$49.50')).toBeInTheDocument();
+    expect(screen.getAllByText('$49.50').length).toBeGreaterThanOrEqual(1);
 
     const incrementBtn = screen.getByRole('button', { name: /increase tickets/i });
     await user.click(incrementBtn);

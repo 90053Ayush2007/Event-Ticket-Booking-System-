@@ -54,4 +54,34 @@ describe('Component: AdminConsolePage', () => {
     await user.click(screen.getByRole('button', { name: /confirm delete/i }));
     expect(onDeleteEvent).toHaveBeenCalledWith('evt-1');
   });
+
+  it('creates a new event via the Create Event modal', async () => {
+    const user = userEvent.setup();
+    const onCreateEvent = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <AdminConsolePage
+        events={adminEvents}
+        loading={false}
+        onCreateEvent={onCreateEvent}
+        onUpdateEvent={vi.fn().mockResolvedValue(undefined)}
+        onDeleteEvent={vi.fn().mockResolvedValue(undefined)}
+        onAddSeats={vi.fn().mockResolvedValue(undefined)}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /create event/i }));
+    await user.type(screen.getByLabelText(/event code/i), 'NEW-777');
+    await user.type(screen.getByLabelText(/event name/i), 'Summer Tech Night');
+    await user.type(screen.getByLabelText(/venue/i), 'Silicon Hall');
+    await user.click(screen.getByRole('button', { name: /^publish event$/i }));
+
+    expect(onCreateEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventCode: 'NEW-777',
+        name: 'Summer Tech Night',
+        venue: 'Silicon Hall'
+      })
+    );
+  });
 });

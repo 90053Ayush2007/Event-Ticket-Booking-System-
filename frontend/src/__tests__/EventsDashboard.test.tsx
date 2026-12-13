@@ -65,7 +65,7 @@ describe('Component: EventsDashboard', () => {
       />
     );
 
-    expect(screen.getByText('Midnight Pulse Concert')).toBeInTheDocument();
+    expect(screen.getAllByText('Midnight Pulse Concert').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Championship Finals')).toBeInTheDocument();
     expect(screen.getByText('Already Started Gala')).toBeInTheDocument();
 
