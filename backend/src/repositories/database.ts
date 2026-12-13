@@ -96,4 +96,10 @@ function applyMigrations(db: Database.Database): void {
     );
   }
   db.exec('CREATE INDEX IF NOT EXISTS idx_events_region ON events (region);');
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS schema_seeds (
+      seed_key TEXT PRIMARY KEY,
+      applied_at TEXT NOT NULL
+    );
+  `);
 }

@@ -1,6 +1,6 @@
 import dotenv from 'dotenv';
 import { createApp } from './app.js';
-import { seedDatabase } from './seed.js';
+import { ensureSeedPacks } from './seed.js';
 
 dotenv.config();
 
@@ -20,9 +20,8 @@ async function start(): Promise<void> {
     adminInviteCode: ADMIN_INVITE_CODE
   });
 
-  if (process.env.AUTO_SEED !== 'false' && appCtx.userRepository.countUsers() === 0) {
-    await seedDatabase(appCtx);
-    console.log('Initialized empty database with demo users and sample events.');
+  if (process.env.AUTO_SEED !== 'false') {
+    await ensureSeedPacks(appCtx);
   }
 
   const server = appCtx.app.listen(PORT, () => {

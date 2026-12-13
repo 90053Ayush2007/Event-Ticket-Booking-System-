@@ -2,7 +2,8 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import dotenv from 'dotenv';
 import { createApp, type AppInstance } from './app.js';
-import { toCents } from './domain/eventRules.js';
+import { toCents, type ValidatedCreateEvent } from './domain/eventRules.js';
+import type { PublicUser } from './domain/types.js';
 
 function addDays(base: Date, days: number, hourUtc = 19): string {
   const date = new Date(base.getTime());
@@ -11,34 +12,8 @@ function addDays(base: Date, days: number, hourUtc = 19): string {
   return date.toISOString();
 }
 
-/**
- * Idempotently seeds demo admin/user accounts, curated upcoming/past events,
- * and sample bookings for immediate local exploration.
- */
-export async function seedDatabase(appCtx: AppInstance, referenceNow = new Date()): Promise<void> {
-  const { userRepository, eventRepository, bookingRepository, passwordHasher } = appCtx;
-
-  let admin = userRepository.findByEmail('admin@eventhub.local');
-  if (!admin) {
-    admin = userRepository.create({
-      name: 'Maya Patel (Admin)',
-      email: 'admin@eventhub.local',
-      passwordHash: await passwordHasher.hash('Admin@123'),
-      role: 'admin'
-    });
-  }
-
-  let demoUser = userRepository.findByEmail('user@eventhub.local');
-  if (!demoUser) {
-    demoUser = userRepository.create({
-      name: 'Ayush Demo User',
-      email: 'user@eventhub.local',
-      passwordHash: await passwordHasher.hash('User@123'),
-      role: 'user'
-    });
-  }
-
-  const sampleEvents = [
+function buildIndiaEvents(referenceNow: Date) {
+  return [
     {
       eventCode: 'IND-CON-2026-01',
       name: 'Arijit & Symphony Unplugged Night',
@@ -50,18 +25,6 @@ export async function seedDatabase(appCtx: AppInstance, referenceNow = new Date(
       seatsAvailable: 180,
       description:
         'An open-air acoustic orchestral concert in Mumbai blending contemporary Indian melodies with a 40-piece live symphony.'
-    },
-    {
-      eventCode: 'CON-2026-01',
-      name: 'Midnight Pulse Electronic Tour',
-      venue: 'Starlight Dome Arena, Austin, USA',
-      category: 'concert',
-      region: 'outside_india' as const,
-      dateTime: addDays(referenceNow, 4, 20),
-      ticketPriceCents: toCents(79.5),
-      seatsAvailable: 140,
-      description:
-        'An immersive 360-degree audiovisual electronic concert featuring spatial surround acoustics and live analog synths.'
     },
     {
       eventCode: 'IND-CONF-2026-02',
@@ -76,18 +39,6 @@ export async function seedDatabase(appCtx: AppInstance, referenceNow = new Date(
         'India flagship engineering summit covering TDD craftsmanship, resilient microservices, and applied AI tooling.'
     },
     {
-      eventCode: 'CONF-2026-02',
-      name: 'Craftsmanship & AI Engineering Summit',
-      venue: 'Metro Innovation Center, Seattle, USA',
-      category: 'conference',
-      region: 'outside_india' as const,
-      dateTime: addDays(referenceNow, 8, 9),
-      ticketPriceCents: toCents(199),
-      seatsAvailable: 14,
-      description:
-        'Full-day practitioner conference on Test-Driven Development, distributed systems reliability, and responsible AI workflows.'
-    },
-    {
       eventCode: 'IND-SPRT-2026-03',
       name: 'Indian Premier T20 Clash: Mumbai vs Chennai',
       venue: 'Wankhede Stadium, Mumbai, India',
@@ -100,18 +51,6 @@ export async function seedDatabase(appCtx: AppInstance, referenceNow = new Date(
         'Rivalry showdown under the Arabian Sea floodlights with North Stand pavilion access and live fan zone.'
     },
     {
-      eventCode: 'SPRT-2026-03',
-      name: 'Premier League Championship Finals',
-      venue: 'Apex National Stadium, Chicago, USA',
-      category: 'sports',
-      region: 'outside_india' as const,
-      dateTime: addDays(referenceNow, 11, 17),
-      ticketPriceCents: toCents(125),
-      seatsAvailable: 0,
-      description:
-        'Season-deciding championship clash under the floodlights with courtside hospitality zones.'
-    },
-    {
       eventCode: 'IND-THTR-2026-04',
       name: 'Mughal-e-Azam: The Grand Musical',
       venue: 'Nita Mukesh Ambani Cultural Centre, Mumbai, India',
@@ -122,6 +61,83 @@ export async function seedDatabase(appCtx: AppInstance, referenceNow = new Date(
       seatsAvailable: 60,
       description:
         'Acclaimed theatrical spectacle featuring classical Kathak ensembles, live orchestration, and monumental stagecraft.'
+    },
+    {
+      eventCode: 'IND-CON-2026-05',
+      name: 'Sunburn Sunset Electronic Showcase',
+      venue: 'Vagator Hilltop Arena, Goa, India',
+      category: 'concert',
+      region: 'india' as const,
+      dateTime: addDays(referenceNow, 20, 17),
+      ticketPriceCents: toCents(48),
+      seatsAvailable: 110,
+      description:
+        'Coastal cliffside electronic music showcase featuring headline DJs and sunset visual art installations.'
+    },
+    {
+      eventCode: 'IND-CONF-2026-06',
+      name: 'Hyderabad Cloud & AI Builders Forum',
+      venue: 'HITEX Exhibition Center, Hyderabad, India',
+      category: 'conference',
+      region: 'india' as const,
+      dateTime: addDays(referenceNow, 24, 10),
+      ticketPriceCents: toCents(75),
+      seatsAvailable: 150,
+      description:
+        'Full-day architecture summit featuring distributed SQLite/Postgres patterns, developer workflows, and live workshops.'
+    },
+    {
+      eventCode: 'IND-SPRT-2026-07',
+      name: 'New Delhi Stadium Athletics & Relay Classic',
+      venue: 'Jawaharlal Nehru Stadium, New Delhi, India',
+      category: 'sports',
+      region: 'india' as const,
+      dateTime: addDays(referenceNow, 28, 16),
+      ticketPriceCents: toCents(29),
+      seatsAvailable: 260,
+      description:
+        'Evening floodlit track and field showcase featuring national sprint finals and youth relay championships.'
+    }
+  ];
+}
+
+function buildInternationalEvents(referenceNow: Date) {
+  return [
+    {
+      eventCode: 'CON-2026-01',
+      name: 'Midnight Pulse Electronic Tour',
+      venue: 'Starlight Dome Arena, Austin, USA',
+      category: 'concert',
+      region: 'outside_india' as const,
+      dateTime: addDays(referenceNow, 4, 20),
+      ticketPriceCents: toCents(79.5),
+      seatsAvailable: 140,
+      description:
+        'An immersive 360-degree audiovisual electronic concert featuring spatial surround acoustics and live analog synths.'
+    },
+    {
+      eventCode: 'CONF-2026-02',
+      name: 'Craftsmanship & AI Engineering Summit',
+      venue: 'Metro Innovation Center, Seattle, USA',
+      category: 'conference',
+      region: 'outside_india' as const,
+      dateTime: addDays(referenceNow, 8, 9),
+      ticketPriceCents: toCents(199),
+      seatsAvailable: 14,
+      description:
+        'Full-day practitioner conference on Test-Driven Development, distributed systems reliability, and responsible AI workflows.'
+    },
+    {
+      eventCode: 'SPRT-2026-03',
+      name: 'Premier League Championship Finals',
+      venue: 'Apex National Stadium, Chicago, USA',
+      category: 'sports',
+      region: 'outside_india' as const,
+      dateTime: addDays(referenceNow, 11, 17),
+      ticketPriceCents: toCents(125),
+      seatsAvailable: 0,
+      description:
+        'Season-deciding championship clash under the floodlights with courtside hospitality zones.'
     },
     {
       eventCode: 'THTR-2026-04',
@@ -146,18 +162,6 @@ export async function seedDatabase(appCtx: AppInstance, referenceNow = new Date(
       seatsAvailable: 8,
       description:
         'Intimate candlelit rooftop performance by the Blue Note Quintet with panoramic city views.'
-    },
-    {
-      eventCode: 'IND-CON-2026-05',
-      name: 'Sunburn Sunset Electronic Showcase',
-      venue: 'Vagator Hilltop Arena, Goa, India',
-      category: 'concert',
-      region: 'india' as const,
-      dateTime: addDays(referenceNow, 20, 17),
-      ticketPriceCents: toCents(48),
-      seatsAvailable: 110,
-      description:
-        'Coastal cliffside electronic music showcase featuring headline DJs and sunset visual art installations.'
     },
     {
       eventCode: 'CONF-2026-06',
@@ -208,25 +212,118 @@ export async function seedDatabase(appCtx: AppInstance, referenceNow = new Date(
         'Historical event stored for archival verification — excluded from upcoming feeds and bookings.'
     }
   ];
+}
 
-  for (const evt of sampleEvents) {
-    if (!eventRepository.findByCode(evt.eventCode)) {
-      eventRepository.create(evt);
-    }
+async function ensureDemoUsers(appCtx: AppInstance): Promise<{ demoUser: PublicUser }> {
+  const { userRepository, passwordHasher } = appCtx;
+
+  if (!userRepository.findByEmail('admin@eventhub.local')) {
+    userRepository.create({
+      name: 'Maya Patel (Admin)',
+      email: 'admin@eventhub.local',
+      passwordHash: await passwordHasher.hash('Admin@123'),
+      role: 'admin'
+    });
   }
 
-  // Seed one initial confirmed booking for demoUser if they currently have none
-  if (bookingRepository.findByUserId(demoUser.id).length === 0) {
-    const jazzEvent = eventRepository.findByCode('CON-2026-05');
+  let demoUser = userRepository.findByEmail('user@eventhub.local');
+  if (!demoUser) {
+    demoUser = userRepository.create({
+      name: 'Ayush Demo User',
+      email: 'user@eventhub.local',
+      passwordHash: await passwordHasher.hash('User@123'),
+      role: 'user'
+    });
+  }
+
+  return { demoUser };
+}
+
+function hasSeedPack(appCtx: AppInstance, key: string): boolean {
+  const row = appCtx.db
+    .prepare('SELECT seed_key FROM schema_seeds WHERE seed_key = ? LIMIT 1')
+    .get(key) as { seed_key: string } | undefined;
+  return Boolean(row);
+}
+
+function markSeedPackApplied(appCtx: AppInstance, key: string, appliedAt: string): void {
+  appCtx.db
+    .prepare('INSERT OR IGNORE INTO schema_seeds (seed_key, applied_at) VALUES (?, ?)')
+    .run(key, appliedAt);
+}
+
+function seedEventsIfMissing(
+  appCtx: AppInstance,
+  events: ValidatedCreateEvent[]
+): void {
+  for (const evt of events) {
+    if (!appCtx.eventRepository.findByCode(evt.eventCode)) {
+      appCtx.eventRepository.create(evt);
+    }
+  }
+}
+
+/**
+ * Applies pending one-time seed packs on server startup. Ensures pre-existing databases
+ * receive newly added Indian events without resurrecting events deleted by admins.
+ */
+export async function ensureSeedPacks(
+  appCtx: AppInstance,
+  referenceNow = new Date()
+): Promise<void> {
+  const nowIso = referenceNow.toISOString();
+
+  if (!hasSeedPack(appCtx, 'initial_v1')) {
+    if (appCtx.userRepository.countUsers() === 0) {
+      const { demoUser } = await ensureDemoUsers(appCtx);
+      seedEventsIfMissing(appCtx, buildInternationalEvents(referenceNow));
+
+      const jazzEvent = appCtx.eventRepository.findByCode('CON-2026-05');
+      if (jazzEvent && jazzEvent.seatsAvailable >= 2) {
+        appCtx.bookingRepository.bookTicketsAtomically({
+          userId: demoUser.id,
+          eventId: jazzEvent.id,
+          tickets: 2,
+          nowIso
+        });
+      }
+    }
+    markSeedPackApplied(appCtx, 'initial_v1', nowIso);
+  }
+
+  if (!hasSeedPack(appCtx, 'india_events_v1')) {
+    seedEventsIfMissing(appCtx, buildIndiaEvents(referenceNow));
+    markSeedPackApplied(appCtx, 'india_events_v1', nowIso);
+  }
+}
+
+/**
+ * Idempotently seeds demo admin/user accounts, curated Indian & international events,
+ * and sample bookings for immediate local exploration.
+ */
+export async function seedDatabase(appCtx: AppInstance, referenceNow = new Date()): Promise<void> {
+  const nowIso = referenceNow.toISOString();
+  const { demoUser } = await ensureDemoUsers(appCtx);
+
+  seedEventsIfMissing(appCtx, [
+    ...buildIndiaEvents(referenceNow),
+    ...buildInternationalEvents(referenceNow)
+  ]);
+
+  if (appCtx.bookingRepository.findByUserId(demoUser.id).length === 0) {
+    const jazzEvent = appCtx.eventRepository.findByCode('CON-2026-05');
     if (jazzEvent && jazzEvent.seatsAvailable >= 2) {
-      bookingRepository.bookTicketsAtomically({
+      appCtx.bookingRepository.bookTicketsAtomically({
         userId: demoUser.id,
         eventId: jazzEvent.id,
         tickets: 2,
-        nowIso: referenceNow.toISOString()
+        nowIso
       });
     }
   }
+
+  markSeedPackApplied(appCtx, 'initial_v1', nowIso);
+  markSeedPackApplied(appCtx, 'india_events_v1', nowIso);
 }
 
 const isDirectRun =
@@ -241,7 +338,7 @@ if (isDirectRun) {
 
   seedDatabase(appCtx)
     .then(() => {
-      console.log('Database seeded successfully with demo accounts and curated events.');
+      console.log('Database seeded successfully with demo accounts and Indian + international events.');
       appCtx.db.close();
     })
     .catch((err) => {
