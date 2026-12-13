@@ -4,7 +4,7 @@ import path from 'node:path';
 import request from 'supertest';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createApp, type AppInstance } from '../../src/app.js';
-import { seedDatabase } from '../../src/seed.js';
+import { ensureSeedPacks, seedDatabase } from '../../src/seed.js';
 
 describe('API: Edge Cases, Error Handling, Docs & Seed', () => {
   let tempDir: string;
@@ -118,5 +118,42 @@ describe('API: Edge Cases, Error Handling, Docs & Seed', () => {
     expect(
       outsideRes.body.events.every((e: { region: string }) => e.region === 'outside_india')
     ).toBe(true);
+  });
+
+  it('ensureSeedPacks backfills Indian events into an existing non-empty DB without resurrecting deleted events', async () => {
+    // Simulate an existing DB created before Indian events existed
+    appCtx.userRepository.create({
+      name: 'Existing User',
+      email: 'existing@eventhub.local',
+      passwordHash: await appCtx.passwordHasher.hash('Password123'),
+      role: 'admin'
+    });
+    appCtx.eventRepository.create({
+      eventCode: 'LEGACY-US-01',
+      name: 'Legacy US Event',
+      venue: 'Seattle, USA',
+      category: 'conference',
+      region: 'outside_india',
+      dateTime: '2026-12-25T10:00:00.000Z',
+      ticketPriceCents: 5000,
+      seatsAvailable: 40,
+      description: 'Existing international event'
+    });
+
+    await ensureSeedPacks(appCtx, new Date('2026-12-13T12:00:00.000Z'));
+
+    const indiaEvents = appCtx.eventRepository.search(
+      { region: 'india' },
+      '2026-12-13T12:00:00.000Z'
+    );
+    expect(indiaEvents.length).toBeGreaterThanOrEqual(7);
+
+    // Deleting one seeded Indian event must not resurrect on subsequent restarts
+    const firstIndiaId = indiaEvents[0]!.id;
+    const deletedCode = indiaEvents[0]!.eventCode;
+    appCtx.eventRepository.deleteById(firstIndiaId);
+
+    await ensureSeedPacks(appCtx, new Date('2026-12-13T12:00:00.000Z'));
+    expect(appCtx.eventRepository.findByCode(deletedCode)).toBeNull();
   });
 });
