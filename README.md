@@ -188,9 +188,17 @@ npm run build
 ```
 
 See the full detailed verification report in [docs/test-report.md](docs/test-report.md):
-- **Backend**: `53 / 53` tests passing (`93.17%` statement/line coverage, `97.5%` function coverage)
+- **Backend**: `54 / 54` tests passing (`93%+` statement/line coverage)
 - **Frontend**: `10 / 10` tests passing (`87.59%` statement/line coverage)
 - **E2E Browser Verification** (`node e2e/verify-and-capture.mjs`): All user, India/Outside-India filter, and admin flows verified in headless Chromium/Edge with **0** console/page errors.
+
+---
+
+## Deploying on Render (Blueprint)
+
+This repository includes [`render.yaml`](render.yaml) for zero-config single-service Render deployment:
+1. In Render, choose **New + -> Blueprint** and select this GitHub repository.
+2. Render automatically detects [`render.yaml`](render.yaml), builds both the backend and React SPA (`npm run install:all && npm run build`), starts the unified Express server (`npm start`), runs health checks on `/api/health`, and auto-seeds demo accounts and curated Indian + international events (`AUTO_SEED=true`).
 
 ---
 
