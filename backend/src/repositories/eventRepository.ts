@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { ConflictError } from '../domain/errors.js';
 import type { ValidatedCreateEvent, ValidatedUpdateEvent } from '../domain/eventRules.js';
-import type { EventRecord, EventSearchFilters } from '../domain/types.js';
+import type { EventRecord, EventRegion, EventSearchFilters } from '../domain/types.js';
 import type { IEventRepository } from './interfaces.js';
 
 interface EventRow {
@@ -11,6 +11,7 @@ interface EventRow {
   name: string;
   venue: string;
   category: string;
+  region: EventRegion;
   date_time: string;
   ticket_price_cents: number;
   seats_available: number;
@@ -27,6 +28,7 @@ function mapEventRow(row: EventRow): EventRecord {
     name: row.name,
     venue: row.venue,
     category: row.category,
+    region: row.region ?? 'outside_india',
     dateTime: row.date_time,
     ticketPriceCents: row.ticket_price_cents,
     seatsAvailable: row.seats_available,
@@ -52,10 +54,10 @@ export class SqliteEventRepository implements IEventRepository {
       this.db
         .prepare(
           `INSERT INTO events (
-            id, event_code, name, venue, category, date_time,
+            id, event_code, name, venue, category, region, date_time,
             ticket_price_cents, seats_available, total_seats, description,
             created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
         )
         .run(
           id,
@@ -63,6 +65,7 @@ export class SqliteEventRepository implements IEventRepository {
           params.name,
           params.venue,
           params.category,
+          params.region,
           params.dateTime,
           params.ticketPriceCents,
           params.seatsAvailable,
@@ -151,6 +154,11 @@ export class SqliteEventRepository implements IEventRepository {
       }
     }
 
+    if (filters.region) {
+      clauses.push('region = ?');
+      params.push(filters.region);
+    }
+
     if (filters.startDate) {
       clauses.push('date_time >= ?');
       params.push(filters.startDate);
@@ -211,6 +219,7 @@ export class SqliteEventRepository implements IEventRepository {
     const nextName = updates.name ?? existing.name;
     const nextVenue = updates.venue ?? existing.venue;
     const nextCategory = updates.category ?? existing.category;
+    const nextRegion = updates.region ?? existing.region;
     const nextDateTime = updates.dateTime ?? existing.dateTime;
     const nextPriceCents = updates.ticketPriceCents ?? existing.ticketPriceCents;
     const nextSeats = updates.seatsAvailable ?? existing.seatsAvailable;
@@ -228,7 +237,7 @@ export class SqliteEventRepository implements IEventRepository {
       this.db
         .prepare(
           `UPDATE events
-           SET event_code = ?, name = ?, venue = ?, category = ?, date_time = ?,
+           SET event_code = ?, name = ?, venue = ?, category = ?, region = ?, date_time = ?,
                ticket_price_cents = ?, seats_available = ?, total_seats = ?,
                description = ?, updated_at = ?
            WHERE id = ?`
@@ -238,6 +247,7 @@ export class SqliteEventRepository implements IEventRepository {
           nextName,
           nextVenue,
           nextCategory,
+          nextRegion,
           nextDateTime,
           nextPriceCents,
           nextSeats,

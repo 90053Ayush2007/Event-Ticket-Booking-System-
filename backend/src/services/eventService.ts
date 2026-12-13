@@ -2,12 +2,13 @@ import type { Clock } from '../domain/clock.js';
 import { NotFoundError, ValidationError } from '../domain/errors.js';
 import {
   fromCents,
+  parseEventRegion,
   toCents,
   validateAddSeatsInput,
   validateCreateEventInput,
   validateUpdateEventInput
 } from '../domain/eventRules.js';
-import type { EventRecord, EventSearchFilters, PublicEvent } from '../domain/types.js';
+import type { EventRecord, EventRegion, EventSearchFilters, PublicEvent } from '../domain/types.js';
 import type { IEventRepository } from '../repositories/interfaces.js';
 
 export interface SearchEventsQuery {
@@ -16,6 +17,7 @@ export interface SearchEventsQuery {
   name?: string;
   venue?: string;
   category?: string;
+  region?: string;
   startDate?: string;
   endDate?: string;
   fromDate?: string;
@@ -34,6 +36,7 @@ export function toPublicEvent(record: EventRecord): PublicEvent {
     name: record.name,
     venue: record.venue,
     category: record.category,
+    region: record.region,
     dateTime: record.dateTime,
     ticketPrice: fromCents(record.ticketPriceCents),
     seatsAvailable: record.seatsAvailable,
@@ -110,12 +113,21 @@ function parsePriceRangeFilters(rawQuery: SearchEventsQuery): {
   return { minPriceCents, maxPriceCents };
 }
 
+function parseRegionFilter(rawRegion: unknown): EventRegion | undefined {
+  const value = trimmedOrUndefined(rawRegion);
+  if (!value || value.toLowerCase() === 'all') {
+    return undefined;
+  }
+  return parseEventRegion(value);
+}
+
 function parseSearchFilters(
   rawQuery: SearchEventsQuery,
   allowPastForAdmin: boolean
 ): EventSearchFilters {
   const dateRange = parseDateRangeFilters(rawQuery);
   const priceRange = parsePriceRangeFilters(rawQuery);
+  const region = parseRegionFilter(rawQuery.region);
   const sort =
     typeof rawQuery.sort === 'string' && VALID_SORTS.has(rawQuery.sort)
       ? (rawQuery.sort as EventSearchFilters['sort'])
@@ -126,6 +138,7 @@ function parseSearchFilters(
     name: trimmedOrUndefined(rawQuery.name),
     venue: trimmedOrUndefined(rawQuery.venue),
     category: trimmedOrUndefined(rawQuery.category),
+    region,
     ...dateRange,
     ...priceRange,
     availableOnly: rawQuery.availableOnly === 'true' ? true : undefined,

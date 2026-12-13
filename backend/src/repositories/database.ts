@@ -43,6 +43,7 @@ function applyMigrations(db: Database.Database): void {
       name TEXT NOT NULL,
       venue TEXT NOT NULL,
       category TEXT NOT NULL,
+      region TEXT NOT NULL DEFAULT 'outside_india' CHECK (region IN ('india', 'outside_india')),
       date_time TEXT NOT NULL,
       ticket_price_cents INTEGER NOT NULL CHECK (ticket_price_cents >= 0),
       seats_available INTEGER NOT NULL CHECK (seats_available >= 0),
@@ -87,4 +88,12 @@ function applyMigrations(db: Database.Database): void {
     CREATE INDEX IF NOT EXISTS idx_bookings_event_id
       ON bookings (event_id);
   `);
+
+  const columns = db.prepare('PRAGMA table_info(events)').all() as Array<{ name: string }>;
+  if (!columns.some((col) => col.name === 'region')) {
+    db.exec(
+      "ALTER TABLE events ADD COLUMN region TEXT NOT NULL DEFAULT 'outside_india' CHECK (region IN ('india', 'outside_india'));"
+    );
+  }
+  db.exec('CREATE INDEX IF NOT EXISTS idx_events_region ON events (region);');
 }

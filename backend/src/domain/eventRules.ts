@@ -1,10 +1,12 @@
 import { ValidationError } from './errors.js';
+import type { EventRegion } from './types.js';
 
 export interface ValidatedCreateEvent {
   eventCode: string;
   name: string;
   venue: string;
   category: string;
+  region: EventRegion;
   dateTime: string;
   ticketPriceCents: number;
   seatsAvailable: number;
@@ -16,10 +18,42 @@ export interface ValidatedUpdateEvent {
   name?: string;
   venue?: string;
   category?: string;
+  region?: EventRegion;
   dateTime?: string;
   ticketPriceCents?: number;
   seatsAvailable?: number;
   description?: string;
+}
+
+const INDIA_VENUE_PATTERN =
+  /\b(india|mumbai|delhi|new delhi|bengaluru|bangalore|hyderabad|chennai|pune|kolkata|ahmedabad|jaipur|kochi|goa|chandigarh|lucknow|indore|surat|nagpur|noida|gurugram|gurgaon|guwahati|bhubaneswar|thiruvananthapuram)\b/i;
+
+/**
+ * Infers whether an event takes place in India or outside India from its venue string.
+ */
+export function inferEventRegion(venue: string): EventRegion {
+  return INDIA_VENUE_PATTERN.test(venue) ? 'india' : 'outside_india';
+}
+
+/**
+ * Validates and normalizes an explicit region identifier.
+ */
+export function parseEventRegion(value: unknown): EventRegion {
+  if (typeof value !== 'string') {
+    throw new ValidationError("region must be 'india' or 'outside_india'");
+  }
+  const normalized = value.trim().toLowerCase();
+  if (normalized === 'india' || normalized === 'in_india') {
+    return 'india';
+  }
+  if (
+    normalized === 'outside_india' ||
+    normalized === 'outside' ||
+    normalized === 'international'
+  ) {
+    return 'outside_india';
+  }
+  throw new ValidationError("region must be 'india' or 'outside_india'");
 }
 
 /**
@@ -76,6 +110,10 @@ export function validateCreateEventInput(raw: Record<string, unknown>): Validate
   const name = requireNonEmptyString(raw.name, 'name', 160);
   const venue = requireNonEmptyString(raw.venue, 'venue', 200);
   const category = requireNonEmptyString(raw.category, 'category', 60).toLowerCase();
+  const region =
+    raw.region !== undefined && raw.region !== null && raw.region !== ''
+      ? parseEventRegion(raw.region)
+      : inferEventRegion(venue);
   const dateTime = parseIsoDateTime(raw.dateTime, 'dateTime');
   const ticketPriceCents = toCents(raw.ticketPrice);
   const seatsAvailable = validateWholeSeats(raw.seatsAvailable, 0, 'seatsAvailable');
@@ -93,6 +131,7 @@ export function validateCreateEventInput(raw: Record<string, unknown>): Validate
     name,
     venue,
     category,
+    region,
     dateTime,
     ticketPriceCents,
     seatsAvailable,
@@ -117,6 +156,9 @@ export function validateUpdateEventInput(raw: Record<string, unknown>): Validate
   }
   if (raw.category !== undefined) {
     updates.category = requireNonEmptyString(raw.category, 'category', 60).toLowerCase();
+  }
+  if (raw.region !== undefined) {
+    updates.region = parseEventRegion(raw.region);
   }
   if (raw.dateTime !== undefined) {
     updates.dateTime = parseIsoDateTime(raw.dateTime, 'dateTime');

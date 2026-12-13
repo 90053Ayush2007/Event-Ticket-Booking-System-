@@ -111,6 +111,11 @@ export const openApiSpec = {
           { name: 'name', in: 'query', schema: { type: 'string' } },
           { name: 'venue', in: 'query', schema: { type: 'string' } },
           { name: 'category', in: 'query', schema: { type: 'string' } },
+          {
+            name: 'region',
+            in: 'query',
+            schema: { type: 'string', enum: ['all', 'india', 'outside_india'] }
+          },
           { name: 'startDate', in: 'query', schema: { type: 'string', format: 'date' } },
           { name: 'endDate', in: 'query', schema: { type: 'string', format: 'date' } },
           { name: 'minPrice', in: 'query', schema: { type: 'number' } },

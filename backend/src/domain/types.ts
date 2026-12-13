@@ -17,12 +17,15 @@ export interface PublicUser {
   createdAt: string;
 }
 
+export type EventRegion = 'india' | 'outside_india';
+
 export interface EventRecord {
   id: string;
   eventCode: string;
   name: string;
   venue: string;
   category: string;
+  region: EventRegion;
   dateTime: string;
   ticketPriceCents: number;
   seatsAvailable: number;
@@ -38,6 +41,7 @@ export interface PublicEvent {
   name: string;
   venue: string;
   category: string;
+  region: EventRegion;
   dateTime: string;
   ticketPrice: number;
   seatsAvailable: number;
@@ -91,6 +95,7 @@ export interface EventSearchFilters {
   name?: string;
   venue?: string;
   category?: string;
+  region?: EventRegion;
   startDate?: string;
   endDate?: string;
   minPriceCents?: number;

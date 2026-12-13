@@ -15,6 +15,7 @@ describe('Unit: BookingService', () => {
     name: 'Tech Gala',
     venue: 'Hall A',
     category: 'conference',
+    region: 'outside_india',
     dateTime: '2026-12-25T18:00:00.000Z',
     ticketPriceCents: 4999,
     seatsAvailable: 10,

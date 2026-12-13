@@ -12,6 +12,7 @@ function makeEventRecord(overrides: Partial<EventRecord> = {}): EventRecord {
     name: 'Symphony Under Stars',
     venue: 'Central Amphitheatre',
     category: 'concert',
+    region: 'outside_india',
     dateTime: '2026-12-25T19:00:00.000Z',
     ticketPriceCents: 6500,
     seatsAvailable: 100,

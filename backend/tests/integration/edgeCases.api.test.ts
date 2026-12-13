@@ -100,6 +100,23 @@ describe('API: Edge Cases, Error Handling, Docs & Seed', () => {
       .get('/api/events/admin/all')
       .set('Authorization', `Bearer ${adminToken}`);
     expect(adminList.status).toBe(200);
-    expect(adminList.body.events.length).toBeGreaterThanOrEqual(8);
+    expect(adminList.body.events.length).toBeGreaterThanOrEqual(13);
+
+    // Seed includes both In India and Outside India upcoming events
+    const indiaRes = await request(appCtx.app)
+      .get('/api/events/search?region=india')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(indiaRes.status).toBe(200);
+    expect(indiaRes.body.events.length).toBeGreaterThanOrEqual(5);
+    expect(indiaRes.body.events.every((e: { region: string }) => e.region === 'india')).toBe(true);
+
+    const outsideRes = await request(appCtx.app)
+      .get('/api/events/search?region=outside_india')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(outsideRes.status).toBe(200);
+    expect(outsideRes.body.events.length).toBeGreaterThanOrEqual(7);
+    expect(
+      outsideRes.body.events.every((e: { region: string }) => e.region === 'outside_india')
+    ).toBe(true);
   });
 });
