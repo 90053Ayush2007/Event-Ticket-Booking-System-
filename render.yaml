@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: eventhub-ticket-booking
+    runtime: node
+    plan: free
+    buildCommand: npm run install:all && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 24h
+      - key: DATABASE_PATH
+        value: ./data/eventhub.db
+      - key: AUTO_SEED
+        value: "true"
+      - key: CORS_ORIGIN
+        value: "*"

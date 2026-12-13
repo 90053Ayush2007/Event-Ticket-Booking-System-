@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
@@ -30,6 +32,7 @@ export interface CreateAppOptions {
   adminInviteCode?: string;
   clock?: Clock;
   bcryptRounds?: number;
+  frontendDistPath?: string;
 }
 
 export interface AppInstance {
@@ -101,6 +104,21 @@ export function createApp(options: CreateAppOptions): AppInstance {
     createEventRouter(eventController, bookingController, requireAuth, requireAdmin)
   );
   app.use('/api/bookings', createBookingRouter(bookingController, requireAuth));
+
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'Endpoint not found', code: 'ROUTE_NOT_FOUND' });
+  });
+
+  if (options.frontendDistPath) {
+    const resolvedDist = path.resolve(options.frontendDistPath);
+    const indexHtml = path.join(resolvedDist, 'index.html');
+    if (fs.existsSync(indexHtml)) {
+      app.use(express.static(resolvedDist));
+      app.get('*', (_req, res) => {
+        res.sendFile(indexHtml);
+      });
+    }
+  }
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Endpoint not found', code: 'ROUTE_NOT_FOUND' });
