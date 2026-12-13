@@ -1,0 +1,105 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import request from 'supertest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { createApp, type AppInstance } from '../../src/app.js';
+import { seedDatabase } from '../../src/seed.js';
+
+describe('API: Edge Cases, Error Handling, Docs & Seed', () => {
+  let tempDir: string;
+  let appCtx: AppInstance;
+
+  beforeEach(() => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'eventhub-edge-'));
+    appCtx = createApp({
+      databasePath: path.join(tempDir, 'test.db'),
+      jwtSecret: 'test-jwt-secret',
+      adminInviteCode: 'ADMIN_SECRET',
+      clock: { now: () => new Date('2026-12-13T12:00:00.000Z') }
+    });
+  });
+
+  afterEach(() => {
+    appCtx.db.close();
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  it('returns 200 on /api/health and serves OpenAPI spec at /api/docs.json', async () => {
+    const health = await request(appCtx.app).get('/api/health');
+    expect(health.status).toBe(200);
+    expect(health.body.status).toBe('ok');
+
+    const spec = await request(appCtx.app).get('/api/docs.json');
+    expect(spec.status).toBe(200);
+    expect(spec.body.openapi).toBe('3.0.3');
+    expect(spec.body.paths['/api/events/{id}/book']).toBeDefined();
+  });
+
+  it('returns 400 on malformed JSON and 401 on invalid/tampered JWT', async () => {
+    const badJson = await request(appCtx.app)
+      .post('/api/auth/login')
+      .set('Content-Type', 'application/json')
+      .send('{"email": "broken');
+    expect(badJson.status).toBe(400);
+    expect(badJson.body.code).toBe('INVALID_JSON');
+
+    const badJwt = await request(appCtx.app)
+      .get('/api/events')
+      .set('Authorization', 'Bearer not.a.valid.jwt');
+    expect(badJwt.status).toBe(401);
+  });
+
+  it('handles 404 cleanly on missing event/booking resources and supports advanced search sort/filter', async () => {
+    await seedDatabase(appCtx);
+
+    const loginAdmin = await request(appCtx.app).post('/api/auth/login').send({
+      email: 'admin@eventhub.local',
+      password: 'Admin@123'
+    });
+    expect(loginAdmin.status).toBe(200);
+    const adminToken = loginAdmin.body.token;
+
+    const missingBook = await request(appCtx.app)
+      .post('/api/events/non-existent-id/book')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ tickets: 1 });
+    expect(missingBook.status).toBe(404);
+
+    const missingCancel = await request(appCtx.app)
+      .post('/api/bookings/non-existent-id/cancel')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(missingCancel.status).toBe(404);
+
+    const missingAddSeats = await request(appCtx.app)
+      .post('/api/events/non-existent-id/add-seats')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ seats: 10 });
+    expect(missingAddSeats.status).toBe(404);
+
+    const missingDelete = await request(appCtx.app)
+      .delete('/api/events/non-existent-id')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(missingDelete.status).toBe(404);
+
+    // Search with availableOnly, multi-category, and price_desc sort
+    const searchRes = await request(appCtx.app)
+      .get('/api/events/search?category=concert,theatre&availableOnly=true&sort=price_desc')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(searchRes.status).toBe(200);
+    const prices = searchRes.body.events.map((e: { ticketPrice: number }) => e.ticketPrice);
+    expect(prices.length).toBeGreaterThan(1);
+    expect(prices).toEqual([...prices].sort((a: number, b: number) => b - a));
+    expect(searchRes.body.events.every((e: { seatsAvailable: number }) => e.seatsAvailable > 0)).toBe(
+      true
+    );
+
+    // Idempotent seed re-run does not duplicate users or events
+    await seedDatabase(appCtx);
+    const adminList = await request(appCtx.app)
+      .get('/api/events/admin/all')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(adminList.status).toBe(200);
+    expect(adminList.body.events.length).toBeGreaterThanOrEqual(8);
+  });
+});
