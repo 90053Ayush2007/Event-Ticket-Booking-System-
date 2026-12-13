@@ -9,9 +9,12 @@ import { SqliteEventRepository } from './repositories/eventRepository.js';
 import { SqliteBookingRepository } from './repositories/bookingRepository.js';
 import { BcryptPasswordHasher, JwtTokenProvider } from './services/security.js';
 import { AuthService } from './services/authService.js';
+import { EventService } from './services/eventService.js';
 import { AuthController } from './controllers/authController.js';
+import { EventController } from './controllers/eventController.js';
 import { createAuthRouter } from './routes/authRoutes.js';
-import { createAuthMiddleware } from './middleware/authMiddleware.js';
+import { createEventRouter } from './routes/eventRoutes.js';
+import { createAuthMiddleware, requireAdmin } from './middleware/authMiddleware.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 export interface CreateAppOptions {
@@ -56,9 +59,11 @@ export function createApp(options: CreateAppOptions): AppInstance {
     tokenProvider,
     options.adminInviteCode ?? ''
   );
+  const eventService = new EventService(eventRepository, clock);
 
   const requireAuth = createAuthMiddleware(tokenProvider);
   const authController = new AuthController(authService);
+  const eventController = new EventController(eventService);
 
   const app = express();
   app.use(helmet());
@@ -75,6 +80,7 @@ export function createApp(options: CreateAppOptions): AppInstance {
   });
 
   app.use('/api/auth', createAuthRouter(authController, requireAuth));
+  app.use('/api/events', createEventRouter(eventController, requireAuth, requireAdmin));
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Endpoint not found', code: 'ROUTE_NOT_FOUND' });
