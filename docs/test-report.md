@@ -6,9 +6,9 @@ This report documents the automated verification results across the **Backend Un
 
 | Suite | Runner | Test Files | Tests Passed | Line / Stmt Coverage | Status |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| **Backend Unit & API** | Vitest + Supertest | 11 | 51 / 51 | 93.22% | Passed |
-| **Frontend UI & Integration** | Vitest + React Testing Library | 6 | 10 / 10 | 87.34% | Passed |
-| **Full-Stack Browser E2E** | Playwright Core (Chromium/Edge) | 1 | All 8 E2E flows | Live API + DB | Passed (0 errors) |
+| **Backend Unit & API** | Vitest + Supertest | 11 | 52 / 52 | 92.97% | Passed |
+| **Frontend UI & Integration** | Vitest + React Testing Library | 6 | 10 / 10 | 87.59% | Passed |
+| **Full-Stack Browser E2E** | Playwright Core (Chromium/Edge) | 1 | All 9 E2E flows | Live API + DB | Passed (0 errors) |
 | **Static Type Checking** | `tsc --noEmit` (Backend & Frontend) | — | — | — | Passed |
 | **Production Build** | `tsc` + `vite build` | — | — | — | Passed |
 
@@ -17,10 +17,10 @@ This report documents the automated verification results across the **Backend Un
 ## 1. Backend Test Suite (`npm --prefix backend run test:coverage`)
 
 - **Total Test Files:** 11 passed (11)
-- **Total Tests:** 51 passed (51)
-- **Statement / Line Coverage:** **93.22%**
-- **Branch Coverage:** **83.81%**
-- **Function Coverage:** **96.58%**
+- **Total Tests:** 52 passed (52)
+- **Statement / Line Coverage:** **92.97%**
+- **Branch Coverage:** **83.73%**
+- **Function Coverage:** **96.66%**
 
 ### Covered Scenarios & Suites
 1. **Domain Rules (`tests/unit/eventRules.test.ts`, `tests/unit/bookingRules.test.ts`)**
@@ -43,7 +43,7 @@ This report documents the automated verification results across the **Backend Un
    - Admin RBAC enforcement (`401` unauthenticated, `403` non-admin) across `POST/PUT/DELETE /api/events` and `POST /api/events/:id/add-seats`.
    - `PUT /api/events/:id` allows updating an event while keeping its own `eventCode` and rejects collisions with other events (`409`).
    - `GET /api/events` strictly returns upcoming events (`dateTime > now`) sorted chronologically.
-   - `GET /api/events/search` filters by `name`, `venue`, `category` (single & multi), `startDate`/`endDate`, `minPrice`/`maxPrice`, `availableOnly`, and `sort`.
+   - `GET /api/events/search` filters by `name`, `venue`, `category` (single & multi), `region` (`india` / `outside_india`), `startDate`/`endDate`, `minPrice`/`maxPrice`, `availableOnly`, and `sort`.
    - Booking price-lock invariant (subsequent admin price updates do not alter historical booking totals).
    - Malformed JSON (`400`), invalid JWT (`401`), missing IDs (`404`), `/api/health` (`200`), `/api/docs.json` (`200`), and idempotent database seeding.
 5. **Race Condition & Concurrency Stress Test (`tests/integration/concurrency.api.test.ts`)**
@@ -58,11 +58,11 @@ This report documents the automated verification results across the **Backend Un
 
 - **Total Test Files:** 6 passed (6)
 - **Total Tests:** 10 passed (10)
-- **Statement / Line Coverage:** **87.34%** (92.65% components, 92.44% pages)
+- **Statement / Line Coverage:** **87.59%** (92.86% components, 92.52% pages)
 
 ### Covered Component & Integration Flows
 - `AuthPage.test.tsx`: Login form submission, accessible password unmask toggle (`aria-pressed`), registration tab switching, and 1-click demo login.
-- `EventsDashboard.test.tsx`: Rendering upcoming events, strictly disabling `"Book"` buttons when `seatsAvailable === 0` or `dateTime <= now`, and category chip filtering.
+- `EventsDashboard.test.tsx`: Rendering upcoming events, strictly disabling `"Book"` buttons when `seatsAvailable === 0` or `dateTime <= now`, and category + `In India` / `Outside India` filter pills.
 - `BookingModal.test.tsx`: Quantity stepper controls, live total recalculation (`$49.50` -> `$148.50`), booking confirmation, and reference pass rendering.
 - `MyBookingsPage.test.tsx`: Isolating `"Cancel Booking"` to cancellable bookings only and confirming cancellation via dialog.
 - `AdminConsolePage.test.tsx`: Creating events via modal, adding seats (`+50`), and deleting events with confirmation.

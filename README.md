@@ -23,8 +23,9 @@ Built for the **Incubyte TDD Kata**.
 ### 1. Authentication & Instant Demo Access
 ![Authentication Page](docs/screenshots/01-auth-page.png)
 
-### 2. Upcoming Events Discovery Dashboard (Dark & Light Themes)
+### 2. Upcoming Events Discovery & Region Filtering (All / In India / Outside India · Dark & Light Themes)
 ![Events Dashboard Dark](docs/screenshots/02-events-dashboard.png)
+![Indian Events Filter](docs/screenshots/02b-india-events-filter.png)
 ![Events Dashboard Light](docs/screenshots/08-dashboard-light.png)
 
 ### 3. Ticket Booking Modal & Confirmed Digital Pass
@@ -103,7 +104,7 @@ Interactive Swagger docs are available at **`http://localhost:4000/api/docs`** w
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/events` | User / Admin | List all upcoming events (`dateTime > now`) chronologically |
-| `GET` | `/api/events/search` | User / Admin | Search by `q`, `name`, `venue`, `category`, `startDate`, `endDate`, `minPrice`, `maxPrice`, `availableOnly`, `sort` |
+| `GET` | `/api/events/search` | User / Admin | Search by `q`, `name`, `venue`, `category`, `region` (`india` / `outside_india`), `startDate`, `endDate`, `minPrice`, `maxPrice`, `availableOnly`, `sort` |
 | `GET` | `/api/events/:id` | User / Admin | Fetch details for a single event |
 | `GET` | `/api/events/admin/all` | Admin only | List all events including past events for admin management |
 | `POST` | `/api/events` | Admin only | Create event (enforces unique `eventCode` case-insensitively) |
@@ -187,9 +188,9 @@ npm run build
 ```
 
 See the full detailed verification report in [docs/test-report.md](docs/test-report.md):
-- **Backend**: `51 / 51` tests passing (`93.22%` statement/line coverage, `96.58%` function coverage)
-- **Frontend**: `10 / 10` tests passing (`87.34%` statement/line coverage)
-- **E2E Browser Verification** (`node e2e/verify-and-capture.mjs`): All user & admin flows verified in headless Chromium/Edge with **0** console/page errors.
+- **Backend**: `52 / 52` tests passing (`92.97%` statement/line coverage, `96.66%` function coverage)
+- **Frontend**: `10 / 10` tests passing (`87.59%` statement/line coverage)
+- **E2E Browser Verification** (`node e2e/verify-and-capture.mjs`): All user, India/Outside-India filter, and admin flows verified in headless Chromium/Edge with **0** console/page errors.
 
 ---
 

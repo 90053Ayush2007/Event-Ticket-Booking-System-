@@ -118,7 +118,23 @@ async function main() {
     const soldOutBtn = page.getByRole('button', { name: /championship finals is sold out/i });
     assert.equal(await soldOutBtn.isDisabled(), true, 'Sold out event button must be disabled');
 
-    // 3. Test Search & Category Filter
+    // 3. Test Search, Category Filter & India / Outside India Region Filter
+    await page.getByRole('button', { name: /^in india$/i }).click();
+    await page.getByText('Arijit & Symphony Unplugged Night').first().waitFor();
+    await page.waitForTimeout(300);
+    await page.screenshot({
+      path: path.join(SCREENSHOTS_DIR, '02b-india-events-filter.png'),
+      fullPage: false
+    });
+    console.log('[E2E] Captured 02b-india-events-filter.png');
+
+    await page.getByRole('button', { name: /^outside india$/i }).click();
+    await page.getByText('Premier League Championship Finals').first().waitFor();
+    await page.waitForTimeout(250);
+
+    await page.getByRole('button', { name: /^all regions$/i }).click();
+    await page.waitForTimeout(250);
+
     await page.getByRole('button', { name: /^concert$/i }).click();
     await page.waitForTimeout(300);
     await page.getByRole('button', { name: /all categories/i }).click();
@@ -207,7 +223,7 @@ async function main() {
     console.log('[E2E] Captured 08-dashboard-light.png');
 
     assert.equal(errors.length, 0, `Unexpected browser errors:\n${errors.join('\n')}`);
-    console.log('E2E browser verification PASSED with 0 errors and 8 screenshots saved.');
+    console.log('E2E browser verification PASSED with 0 errors and 9 screenshots saved.');
   } finally {
     try {
       viteProc.kill('SIGKILL');
