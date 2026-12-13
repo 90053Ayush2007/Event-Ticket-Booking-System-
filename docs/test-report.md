@@ -6,7 +6,7 @@ This report documents the automated verification results across the **Backend Un
 
 | Suite | Runner | Test Files | Tests Passed | Line / Stmt Coverage | Status |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| **Backend Unit & API** | Vitest + Supertest | 11 | 52 / 52 | 92.97% | Passed |
+| **Backend Unit & API** | Vitest + Supertest | 11 | 53 / 53 | 93.17% | Passed |
 | **Frontend UI & Integration** | Vitest + React Testing Library | 6 | 10 / 10 | 87.59% | Passed |
 | **Full-Stack Browser E2E** | Playwright Core (Chromium/Edge) | 1 | All 9 E2E flows | Live API + DB | Passed (0 errors) |
 | **Static Type Checking** | `tsc --noEmit` (Backend & Frontend) | — | — | — | Passed |
@@ -17,10 +17,10 @@ This report documents the automated verification results across the **Backend Un
 ## 1. Backend Test Suite (`npm --prefix backend run test:coverage`)
 
 - **Total Test Files:** 11 passed (11)
-- **Total Tests:** 52 passed (52)
-- **Statement / Line Coverage:** **92.97%**
-- **Branch Coverage:** **83.73%**
-- **Function Coverage:** **96.66%**
+- **Total Tests:** 53 passed (53)
+- **Statement / Line Coverage:** **93.17%**
+- **Branch Coverage:** **83.82%**
+- **Function Coverage:** **97.50%**
 
 ### Covered Scenarios & Suites
 1. **Domain Rules (`tests/unit/eventRules.test.ts`, `tests/unit/bookingRules.test.ts`)**

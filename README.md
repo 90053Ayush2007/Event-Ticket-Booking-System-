@@ -188,7 +188,7 @@ npm run build
 ```
 
 See the full detailed verification report in [docs/test-report.md](docs/test-report.md):
-- **Backend**: `52 / 52` tests passing (`92.97%` statement/line coverage, `96.66%` function coverage)
+- **Backend**: `53 / 53` tests passing (`93.17%` statement/line coverage, `97.5%` function coverage)
 - **Frontend**: `10 / 10` tests passing (`87.59%` statement/line coverage)
 - **E2E Browser Verification** (`node e2e/verify-and-capture.mjs`): All user, India/Outside-India filter, and admin flows verified in headless Chromium/Edge with **0** console/page errors.
 
